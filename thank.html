@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Message Share</title>
+    <style>
+        :root {
+            --primary-color: #ff4b5c;
+            --primary-hover: #e03e4d;
+            --bg-color: #fff5f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Floating Hearts Animation Background */
+        .hearts-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .heart {
+            position: absolute;
+            bottom: -100px;
+            font-size: 20px;
+            color: rgba(255, 75, 92, 0.6);
+            animation: float Up 6s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-110vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            z-index: 10;
+            position: relative;
+            margin: 20px;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="text"], input[type="password"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ffd2d6;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        textarea {
+            resize: vertical;
+            height: 100px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .share-box {
+            background: #f0fdf4;
+            border: 2px dashed #bbf7d0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            word-break: break-all;
+            font-size: 14px;
+        }
+
+        .share-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .whatsapp-btn { background-color: #25D366; }
+        .whatsapp-btn:hover { background-color: #1ebd57; }
+        .sms-btn { background-color: #007aff; }
+        .sms-btn:hover { background-color: #0063cc; }
+
+        /* Template Display Cards */
+        .message-card {
+            background: radial-gradient(circle, #ffffff 0%, #fff0f2 100%);
+            border: 3px solid #ffb3bc;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(255, 75, 92, 0.1);
+        }
+
+        .message-card .main-heart {
+            font-size: 50px;
+            color: var(--primary-color);
+            animation: pulse 1.5s infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .letter-content {
+            font-family: 'Georgia', serif;
+            font-size: 18px;
+            line-height: 1.8;
+            color: #444;
+            white-space: pre-line;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hearts-bg" id="heartsBg"></div>
+
+    <div class="container">
+        <!-- MODE SELECTOR (Only shown if landing cleanly) -->
+        <div id="modeSelection" class="hidden">
+            <h2>Welcome to Secret Linker</h2>
+            <button onclick="switchView('senderMode')">Create a Secret Message</button>
+        </div>
+
+        <!-- SENDER MODE -->
+        <div id="senderMode" class="hidden">
+            <h2>Create Secret Message</h2>
+            
+            <div class="form-group">
+                <label>Send to your:</label>
+                <select id="relationship">
+                    <option value="Friend">Friend</option>
+                    <option value="Girlfriend">Girlfriend</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Receiver's Name:</label>
+                <input type="text" id="receiverName" placeholder="Enter their name...">
+            </div>
+
+            <div class="form-group">
+                <label>Your Name (Sender):</label>
+                <input type="text" id="senderName" placeholder="Enter your name...">
+            </div>
+
+            <div class="form-group">
+                <label>Message Type:</label>
+                <select id="msgType" onchange="toggleCustomMessage()">
+                    <option value="thankYou">Thank You Message</option>
+                    <option value="apology">Apology Message</option>
+                    <option value="love">Love Message</option>
+                    <option value="custom">Write my own message</option>
+                </select>
+            </div>
+
+            <div class="form-group hidden" id="customMsgGroup">
+                <label>Your Custom Message (Min 5 lines recommended):</label>
+                <textarea id="customText" placeholder="Type your heartfelt text here..."></textarea>
+            </div>
+
+            <button onclick="generateSecretLink()">Generate Link & Secret Code</button>
+
+            <!-- Result Section -->
+            <div id="senderResult" class="hidden">
+                <hr style="margin: 20px 0; border: 1px solid #eee;">
+                <h3>🎉 Message Lock Created!</h3>
+                <p style="margin-top: 10px;">Give this password to the receiver to unlock: <strong id="generatedCode" style="color:var(--primary-color); font-size: 20px;"></strong></p>
+                
+                <div class="share-box" id="shareLinkUrl"></div>
+                
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Receiver's Phone Number (with Country Code):</label>
+                    <input type="text" id="phoneNumber" placeholder="e.g. +1234567890">
+                </div>
+
+                <div class="share-buttons">
+                    <button class="whatsapp-btn" onclick="shareVia('whatsapp')">WhatsApp</button>
+                    <button class="sms-btn" onclick="shareVia('sms')">SMS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECEIVER MODE: STEP 1 (Unlock & Intro) -->
+        <div id="receiverUnlockMode" class="hidden">
+            <h2>You Have a Secret Message!</h2>
+            <p style="text-align: center; margin-bottom: 15px;" id="receiverIntroText"></p>
+            
+            <div class="form-group">
+                <label>Enter Secret Password Code:</label>
+                <input type="password" id="unlockCode" placeholder="Enter password to unlock...">
+            </div>
+            <button onclick="verifyReceiverCode()">Verify & Preview Reason</button>
+
+            <div id="preOpenArea" class="hidden" style="margin-top: 20px; text-align: center;">
+                <div style="background: #fff0f2; padding: 15px; border-radius: 10px; margin-bottom: 15px;" id="reasonStatement"></div>
+                <button onclick="revealFinalMessage()" style="font-size: 18px; padding: 15px;">💝 Open the Message Template 💝</button>
+            </div>
+        </div>
+
+        <!-- RECEIVER MODE: STEP 2 (The Display Template) -->
+        <div id="receiverMessageMode" class="hidden">
+            <div class="message-card">
+                <div class="main-heart">❤️</div>
+                <h3 id="tplGreeting" style="color: var(--primary-color);"></h3>
+                <div class="letter-content" id="tplBody"></div>
+                <p style="font-weight: bold; color: #777;">With love,</p>
+                <p id="tplClosing" style="font-size: 20px; font-weight: bold; color: var(--primary-color);"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // System Templates (Minimum 5 lines each)
+        const templates = {
+            thankYou: `Thank you for being such an incredible presence in my life.\nYour support and kindness always light up my darkest days.\nI cherish every single memory we have made together so far.\nWords cannot fully express how grateful I am to have you.\nThank you for simply being who you are!`,
+            apology: `I am writing this to sincerely apologize for my actions.\nIt kills me to know that I may have caused you any unhappiness.\nOur bond means the absolute world to me, and I want to fix this.\nPlease accept my deepest apologies and let me make it right.\nI hope you can find it in your heart to forgive me.`,
+            love: `From the moment you entered my life, everything changed for the better.\nYou occupy my thoughts every minute of every single day.\nYour smile is my favorite sight, and your happiness is my priority.\nI promise to stand by you through all of life's ups and downs.\nMy love for you grows stronger with every passing heartbeat.`
+        };
+
+        let activeData = {};
+        let generatedEncryptedLink = "";
+
+        // Background Floating Hearts Engine
+        function createHeart() {
+            const container = document.getElementById('heartsBg');
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            heart.style.fontSize = (Math.random() * 15 + 15) + 'px';
+            container.appendChild(heart);
+            setTimeout(() => { heart.remove(); }, 7000);
+        }
+        setInterval(createHeart, 4000);
+
+        // Routing engine looking at url encryption hashes
+        window.onload = function() {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                try {
+                    const decoded = atob(hash);
+                    activeData = JSON.parse(decoded);
+                    setupReceiverLanding();
+                } catch(e) {
+                    alert("Invalid or broken link data!");
+                    switchView('senderMode');
+                }
+            } else {
+                switchView('senderMode');
+            }
+        };
+
+        function switchView(viewId) {
+            document.getElementById('modeSelection').classList.add('hidden');
+            document.getElementById('senderMode').classList.add('hidden');
+            document.getElementById('receiverUnlockMode').classList.add('hidden');
+            document.getElementById('receiverMessageMode').classList.add('hidden');
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        function toggleCustomMessage() {
+            const type = document.getElementById('msgType').value;
+            const customGroup = document.getElementById('customMsgGroup');
+            if (type === 'custom') {
+                customGroup.classList.remove('hidden');
+            } else {
+                customGroup.classList.add('hidden');
+            }
+        }
+
+        // Generate Code & Config Link
+        function generateSecretLink() {
+            const rel = document.getElementById('relationship').value;
+            const receiver = document.getElementById('receiverName').value.trim();
+            const sender = document.getElementById('senderName').value.trim();
+            const type = document.getElementById('msgType').value;
+            
+            if(!receiver || !sender) {
+                alert("Please fill out both names!");
+                return;
+            }
+
+            let text = "";
+            if(type === 'custom') {
+                text = document.getElementById('customText').value.trim();
+                if(!text) { alert("Please type your custom message."); return; }
+            } else {
+                text = templates[type];
+            }
+
+            // Generate a random 4-digit code password
+            const code = Math.floor(1000 + Math.random() * 9000).toString();
+
+            const payload = {
+                r: receiver,
+                s: sender,
+                rel: rel,
+                t: type,
+                m: text,
+                c: code
+            };
+
+            // Package data into URL via Base64 encoding strings
+            const encodedPayload = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            const baseUri = window.location.href.split('#')[0];
+            generatedEncryptedLink = `${baseUri}#${encodedPayload}`;
+
+            document.getElementById('generatedCode').innerText = code;
+            document.getElementById('shareLinkUrl').innerText = generatedEncryptedLink;
+            document.getElementById('senderResult').classList.remove('hidden');
+        }
+
+        // WhatsApp and SMS Forwarding Action
+        function shareVia(platform) {
+            let phone = document.getElementById('phoneNumber').value.trim().replace(/\+/g, '');
+            const code = document.getElementById('generatedCode').innerText;
+            const textMsg = `Hey! I sent you a secret message. Open this link: ${generatedEncryptedLink} and enter Password Code: ${code} to read it!`;
+            
+            if(!phone) {
+                alert("Please enter a phone number first.");
+                return;
+            }
+
+            let url = "";
+            if (platform === 'whatsapp') {
+                url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(textMsg)}`;
+            } else if (platform === 'sms') {
+                url = `sms:${phone}?&body=${encodeURIComponent(textMsg)}`;
+            }
+            window.open(url, '_blank');
+        }
+
+        // Receiver Setup Phase
+        function setupReceiverLanding() {
+            switchView('receiverUnlockMode');
+            document.getElementById('receiverIntroText').innerText = `Someone has left an encrypted personal letter for you here. Enter the verification secret code provided by the sender to see what's inside.`;
+        }
+
+        function verifyReceiverCode() {
+            const enteredCode = document.getElementById('unlockCode').value.trim();
+            if(enteredCode === activeData.c) {
+                // Reveal Reason Block
+                const reasonGroup = {
+                    thankYou: "to say Thank You!",
+                    apology: "to sincerely Apologize.",
+                    love: "to confess their true Love feelings for you.",
+                    custom: "to share a personal custom message with you."
+                };
+                
+                document.getElementById('reasonStatement').innerHTML = `
+                    <h3>Hey ${activeData.r}!</h3>
+                    <p style="margin: 8px 0;">This is specifically for you.</p>
+                    <p><strong>${activeData.s}</strong> (${activeData.rel}) sent you this message ${reasonGroup[activeData.t] || "for a special reason"}.</p>
+                `;
+                document.getElementById('preOpenArea').classList.remove('hidden');
+            } else {
+                alert("Incorrect code! Please check the password code with the sender.");
+            }
+        }
+
+        function revealFinalMessage() {
+            document.getElementById('tplGreeting').innerText = `Dearest ${activeData.r},`;
+            document.getElementById('tplBody').innerText = activeData.m;
+            document.getElementById('tplClosing').innerText = activeData.s;
+            switchView('receiverMessageMode');
+        }
+    </script>
+</body>
+</html>
